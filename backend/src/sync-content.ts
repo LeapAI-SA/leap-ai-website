@@ -53,7 +53,7 @@ export async function syncContentFromSeed() {
           published: true,
           sortOrder: order++,
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       )
     }
   }
@@ -76,7 +76,7 @@ export async function syncContentFromSeed() {
         published: true,
         sortOrder: order++,
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     )
   }
 
@@ -98,63 +98,55 @@ export async function syncContentFromSeed() {
         published: true,
         sortOrder: order++,
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     )
   }
 
   order = 0
-  if (cases.length === 0) {
-    await ContentItem.deleteMany({ type: "case" })
-  } else {
-    for (const item of cases) {
-      seedSlugs.add(item.slug)
-      await ContentItem.findOneAndUpdate(
-        { slug: item.slug },
-        {
-          type: "case",
-          slug: item.slug,
-          groupSlug: item.category,
-          groupTitle: item.groupTitle,
-          title: item.title,
-          excerpt: item.excerpt,
-          description: item.description,
-          features: item.features ?? { ar: [], en: [] },
-          image: item.image ?? "",
-          published: true,
-          sortOrder: order++,
-        },
-        { upsert: true, new: true },
-      )
-    }
+  for (const item of cases) {
+    seedSlugs.add(item.slug)
+    await ContentItem.findOneAndUpdate(
+      { slug: item.slug },
+      {
+        type: "case",
+        slug: item.slug,
+        groupSlug: item.category,
+        groupTitle: item.groupTitle,
+        title: item.title,
+        excerpt: item.excerpt,
+        description: item.description,
+        features: item.features ?? { ar: [], en: [] },
+        image: item.image ?? "",
+        published: true,
+        sortOrder: order++,
+      },
+      { upsert: true, returnDocument: "after" },
+    )
   }
 
   order = 0
-  if (jobs.length === 0) {
-    await ContentItem.deleteMany({ type: "job" })
-  } else {
-    for (const item of jobs) {
-      seedSlugs.add(item.slug)
-      await ContentItem.findOneAndUpdate(
-        { slug: item.slug },
-        {
-          type: "job",
-          slug: item.slug,
-          groupSlug: item.department,
-          groupTitle: item.groupTitle,
-          title: item.title,
-          excerpt: item.excerpt,
-          description: item.description,
-          features: item.features ?? { ar: [], en: [] },
-          image: item.image ?? "",
-          published: true,
-          sortOrder: order++,
-        },
-        { upsert: true, new: true },
-      )
-    }
+  for (const item of jobs) {
+    seedSlugs.add(item.slug)
+    await ContentItem.findOneAndUpdate(
+      { slug: item.slug },
+      {
+        type: "job",
+        slug: item.slug,
+        groupSlug: item.department,
+        groupTitle: item.groupTitle,
+        title: item.title,
+        excerpt: item.excerpt,
+        description: item.description,
+        features: item.features ?? { ar: [], en: [] },
+        image: item.image ?? "",
+        published: true,
+        sortOrder: order++,
+      },
+      { upsert: true, returnDocument: "after" },
+    )
   }
 
-  const articleSlugs = await upsertArticlesFromSeed()
+  const articleSlugs = await upsertArticlesFromSeed({ overwrite: true })
   for (const slug of articleSlugs) seedSlugs.add(slug)
 
   await cacheDel("public:content:solution")

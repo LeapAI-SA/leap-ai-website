@@ -24,11 +24,6 @@ const FREE_EMAIL_DOMAINS = new Set([
   "yandex.ru",
 ])
 
-export function isFreeEmailDomain(email: string): boolean {
-  const domain = email.split("@")[1]?.trim().toLowerCase()
-  return Boolean(domain && FREE_EMAIL_DOMAINS.has(domain))
-}
-
 export function isBusinessEmail(email: string): boolean {
   const domain = email.split("@")[1]?.trim().toLowerCase()
   return Boolean(domain && !FREE_EMAIL_DOMAINS.has(domain))

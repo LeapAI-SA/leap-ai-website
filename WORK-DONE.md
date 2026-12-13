@@ -146,7 +146,7 @@ npm run build
 npm run start
 ```
 
-**Login:** `admin@leapai.ai` / `admin123`
+**Login:** `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `backend/.env`
 
 > **Note:** In-memory data resets when you stop the backend. For persistent data, use Docker: `docker compose up -d`
 
@@ -183,7 +183,7 @@ REDIS_URL=redis://localhost:6379
 JWT_SECRET=dev-jwt-secret-change-in-production
 CORS_ORIGIN=http://localhost:3000
 ADMIN_EMAIL=admin@leapai.ai
-ADMIN_PASSWORD=admin123
+ADMIN_PASSWORD=<choose-a-password>
 ```
 
 Inside Docker, frontend SSR uses `API_URL=http://backend:4000`.

@@ -39,16 +39,19 @@ services:
     container_name: leap-backend
     restart: unless-stopped
     ports:
-      - "4000:4000"
+      # Localhost only: direct public access would bypass nginx and allow spoofed client IPs.
+      - "127.0.0.1:4000:4000"
     environment:
       PORT: 4000
       MONGODB_URI: mongodb://leap:${MONGO_ROOT_PASSWORD:-leapsecret}@mongodb:27017/leapai?authSource=admin
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
-      MFA_CODE_SECRET: ${MFA_CODE_SECRET:-dev-mfa-secret-change-in-production}
+      # Required: the backend refuses to start without a random value of 32+ characters.
+      JWT_SECRET: ${JWT_SECRET:-}
+      # Optional: falls back to JWT_SECRET.
+      MFA_CODE_SECRET: ${MFA_CODE_SECRET:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,https://leapai.ai,https://leapai-webhook.bab.solutions}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-a.osman@bab.com.sa}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-CHANGE_ME_STRONG_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ENFORCE_PROD_SECRETS: ${ENFORCE_PROD_SECRETS:-false}
       SEED_ON_START: ${SEED_ON_START:-true}
       NOTIFICATION_EMAIL: ${NOTIFICATION_EMAIL:-sales@bab.com.sa}
@@ -81,6 +84,7 @@ services:
     container_name: leap-frontend
     restart: unless-stopped
     ports:
+      # Set FRONTEND_HOST_PORT=127.0.0.1:3000 if only nginx on this host should reach it.
       - "${FRONTEND_HOST_PORT:-3000}:3000"
     environment:
       NEXT_PUBLIC_API_URL: /backend

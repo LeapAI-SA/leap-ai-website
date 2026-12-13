@@ -38,10 +38,7 @@ function loadSeedData() {
 }
 
 async function importCases(cases: CaseSeedItem[] | undefined) {
-  if (!cases?.length) {
-    await ContentItem.deleteMany({ type: "case" })
-    return
-  }
+  if (!cases?.length) return
   const existing = await ContentItem.countDocuments({ type: "case" })
   if (existing > 0) return
 
@@ -64,10 +61,7 @@ async function importCases(cases: CaseSeedItem[] | undefined) {
 }
 
 async function importJobs(jobs: JobSeedItem[] | undefined) {
-  if (!jobs?.length) {
-    await ContentItem.deleteMany({ type: "job" })
-    return
-  }
+  if (!jobs?.length) return
   const existing = await ContentItem.countDocuments({ type: "job" })
   if (existing > 0) return
 
@@ -150,10 +144,14 @@ async function importContent() {
 
 export async function ensureSeeded() {
   const email = process.env.ADMIN_EMAIL ?? "admin@leapai.ai"
-  const password = process.env.ADMIN_PASSWORD ?? "admin123"
+  const password = process.env.ADMIN_PASSWORD ?? ""
 
   const existing = await User.findOne({ email })
   if (!existing) {
+    const insecure = /^(admin123|password|CHANGE_ME.*)$/.test(password)
+    if (!password || (process.env.NODE_ENV === "production" && insecure)) {
+      throw new Error("ADMIN_PASSWORD must be set to a strong value to create the first admin user")
+    }
     const passwordHash = await bcrypt.hash(password, 12)
     await User.create({ email, passwordHash, role: "admin" })
     console.log(`Admin user created: ${email}`)
@@ -162,5 +160,5 @@ export async function ensureSeeded() {
 
   await getOrCreateSettings()
   await importContent()
-  await upsertArticlesFromSeed()
+  await upsertArticlesFromSeed({ overwrite: false })
 }

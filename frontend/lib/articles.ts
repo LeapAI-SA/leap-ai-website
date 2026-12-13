@@ -400,14 +400,3 @@ Comparison pages: leapai.ai/vs. FAQ: leapai.ai/faq. Demo: leapai.ai/contact-us.`
 export function findArticle(slug: string): ArticleItem | undefined {
   return ARTICLES.find((item) => item.slug === slug)
 }
-
-export function articleToNavItem(item: ArticleItem): NavItem {
-  return {
-    slug: item.slug,
-    title: item.title,
-    excerpt: item.excerpt,
-    description: item.description,
-    features: item.features,
-    image: item.image,
-  }
-}

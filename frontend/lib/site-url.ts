@@ -88,12 +88,4 @@ export function isWwwSiteHost(hostHeader: string | null | undefined) {
   return host === `www.${productionHost}`
 }
 
-/** Browser origin + base path when env is unset (client-only). */
-export function getBrowserSiteUrl() {
-  if (typeof window !== "undefined") {
-    return `${window.location.origin}${getBasePath()}`
-  }
-  return getPublicSiteUrl()
-}
-
 export const PRODUCTION_SITE_URL = "https://leapai.ai"

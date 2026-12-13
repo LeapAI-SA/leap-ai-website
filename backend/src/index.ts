@@ -25,6 +25,13 @@ const INSECURE_JWT = [
 ]
 const INSECURE_ADMIN_PASSWORDS = ["admin123", "password", "CHANGE_ME", "CHANGE_ME_STRONG_PASSWORD", ""]
 
+/** JWT/MFA secrets are always checked in production: a known secret lets anyone forge an admin session. */
+function requireStrongSecret(name: string, value: string, insecure: string[]) {
+  if ((isProd || strictSecrets) && (insecure.includes(value) || value.length < 32)) {
+    throw new Error(`${name} must be a unique random value of at least 32 characters in production`)
+  }
+}
+
 function rejectInsecureDefault(name: string, value: string, insecure: string[]) {
   if (strictSecrets && insecure.includes(value)) {
     throw new Error(`${name} must be set to a secure value (ENFORCE_PROD_SECRETS is enabled)`)
@@ -49,24 +56,18 @@ function parseCorsOrigins(raw: string): string[] {
   return raw.split(",").map((value) => value.trim()).filter(Boolean)
 }
 
-const JWT_SECRET = process.env.JWT_SECRET ?? "dev-jwt-secret-change-in-production"
-rejectInsecureDefault("JWT_SECRET", JWT_SECRET, INSECURE_JWT)
-if (strictSecrets && JWT_SECRET.length < 32) {
-  throw new Error("JWT_SECRET must be at least 32 characters when ENFORCE_PROD_SECRETS is enabled")
-}
+const JWT_SECRET = process.env.JWT_SECRET?.trim() || "dev-jwt-secret-change-in-production"
+requireStrongSecret("JWT_SECRET", JWT_SECRET, INSECURE_JWT)
 
 const mfaCodeSecret = process.env.MFA_CODE_SECRET?.trim() || JWT_SECRET
-rejectInsecureDefault("MFA_CODE_SECRET", mfaCodeSecret, [
+requireStrongSecret("MFA_CODE_SECRET", mfaCodeSecret, [
   "dev-mfa-secret-change-in-production",
   "CHANGE_ME-independent-mfa-secret-32-chars",
   "",
 ])
-if (strictSecrets && mfaCodeSecret.length < 32) {
-  throw new Error("MFA_CODE_SECRET must be at least 32 characters when ENFORCE_PROD_SECRETS is enabled")
-}
 process.env.MFA_CODE_SECRET = mfaCodeSecret
 
-const adminPassword = process.env.ADMIN_PASSWORD ?? "admin123"
+const adminPassword = process.env.ADMIN_PASSWORD ?? ""
 rejectInsecureDefault("ADMIN_PASSWORD", adminPassword, INSECURE_ADMIN_PASSWORDS)
 
 async function start() {
@@ -110,7 +111,8 @@ async function start() {
 
   const adminLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 120,
+    // Each open inbox tab polls 60 times per window.
+    max: 600,
     standardHeaders: true,
     legacyHeaders: false,
   })
@@ -122,7 +124,8 @@ async function start() {
   app.use(
     "/uploads",
     (req, res, next) => {
-      if (req.path === "/cv" || req.path.startsWith("/cv/")) {
+      // Public images are flat files. Anything nested or encoded (e.g. the private cv folder) is refused.
+      if (!/^\/[\w.-]+$/.test(req.path)) {
         return res.status(404).json({ error: "Not found" })
       }
       res.setHeader("X-Content-Type-Options", "nosniff")

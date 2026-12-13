@@ -80,8 +80,10 @@ export function printGeoFaqPdf(items: GeoFaqItem[], lang: "ar" | "en") {
 </body>
 </html>`
 
-  const win = window.open("", "_blank", "noopener,noreferrer,width=900,height=700")
+  // "noopener" would make window.open return null, leaving a blank tab with nothing to print.
+  const win = window.open("", "_blank", "width=900,height=700")
   if (!win) return
+  win.opener = null
   win.document.open()
   win.document.write(html)
   win.document.close()

@@ -16,6 +16,8 @@ if (!fs.existsSync(CV_UPLOAD_DIR)) {
 
 const IMAGE_UPLOAD_ERROR = "Only image files are allowed"
 const CV_MAX_BYTES = 5 * 1024 * 1024
+/** Keep below proxyClientMaxBodySize (frontend/next.config.mjs) and nginx client_max_body_size. */
+const IMAGE_MAX_BYTES = 50 * 1024 * 1024
 
 /** Alias MIME → canonical MIME used for stored extension. */
 const MIME_ALIASES: Record<string, string> = {
@@ -181,15 +183,6 @@ export function svgLooksUnsafe(filePath: string): boolean {
   return /<script[\s>]/i.test(text) || /\bon\w+\s*=/i.test(text) || /javascript:/i.test(text)
 }
 
-export function matchesImageMagic(filePath: string, mime?: string): boolean {
-  const detected = detectImageKindFromFile(filePath)
-  if (!detected) return false
-  if (!mime) return true
-  const declared = canonicalImageMime(mime) ?? MIME_ALIASES[mime.toLowerCase().trim()]
-  if (!declared) return true
-  return true
-}
-
 export function matchesCvMagic(filePath: string, mime: string): boolean {
   const fd = fs.openSync(filePath, "r")
   try {
@@ -239,6 +232,7 @@ const cvStorage = multer.diskStorage({
 
 export const uploadImage = multer({
   storage,
+  limits: { fileSize: IMAGE_MAX_BYTES },
   fileFilter: (_req, file, cb) => {
     if (!isLikelyImageUpload(file.mimetype, file.originalname)) {
       cb(new Error(IMAGE_UPLOAD_ERROR))

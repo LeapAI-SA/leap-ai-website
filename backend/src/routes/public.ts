@@ -1,14 +1,15 @@
 import { Router } from "express"
 import rateLimit from "express-rate-limit"
+import mongoose from "mongoose"
 import { getOrCreateSettings, serializePublicSettings } from "../models/SiteSettings.js"
 import { ContentItem, serializeContentItem, type ContentType } from "../models/ContentItem.js"
 import { ContactMessage } from "../models/ContactMessage.js"
 import { JobApplication } from "../models/JobApplication.js"
-import { isNonEmptyString, isValidEmail, trimString } from "../lib/validate.js"
+import { isNonEmptyString, isValidEmail, sanitizeLeadTracking, trimString } from "../lib/validate.js"
 import { isBusinessEmail } from "../lib/business-email.js"
 import { sendDemoLeadEmail, sendCareersApplicationEmail, sendContactInquiryEmail } from "../lib/mail.js"
 import { uploadCv, matchesCvMagic, removeUploadedFile } from "../middleware/upload.js"
-import { cacheGet, cacheSet } from "../config/redis.js"
+import { cacheGet, cacheSet, getRedis } from "../config/redis.js"
 import { rewritePricingPlansCopy } from "../lib/whatsapp-tick.js"
 
 const router = Router()
@@ -81,7 +82,10 @@ router.get("/content/:slug", async (req, res) => {
 })
 
 router.get("/health", async (_req, res) => {
-  res.json({ status: "ok", service: "leap-backend", mongo: true, redis: true })
+  const mongo = mongoose.connection.readyState === 1
+  const redis = Boolean(getRedis()?.isReady)
+  // Redis is only a cache, so losing it does not make the service unhealthy.
+  res.status(mongo ? 200 : 503).json({ status: mongo ? "ok" : "error", service: "leap-backend", mongo, redis })
 })
 
 router.post("/demo", contactLimiter, async (req, res) => {
@@ -108,6 +112,7 @@ router.post("/demo", contactLimiter, async (req, res) => {
     address: "",
     phone,
     message: "Book a demo request",
+    tracking: sanitizeLeadTracking(body.tracking),
   })
 
   try {
@@ -139,7 +144,8 @@ router.post("/contact", contactLimiter, async (req, res) => {
     return res.status(400).json({ error: "Name, valid email, phone, and message are required" })
   }
 
-  const item = await ContactMessage.create({ source, name, email, company, address, phone, message })
+  const tracking = sanitizeLeadTracking(body.tracking)
+  const item = await ContactMessage.create({ source, name, email, company, address, phone, message, tracking })
 
   try {
     const mail = await sendContactInquiryEmail({ source, name, email, phone, company, address, message })
@@ -198,6 +204,7 @@ router.post("/campaign-lead", contactLimiter, async (req, res) => {
     phoneDigits,
     message,
     campaignSlug,
+    tracking: sanitizeLeadTracking(body.tracking),
   })
 
   try {
@@ -221,7 +228,7 @@ router.post("/campaign-lead", contactLimiter, async (req, res) => {
   }
 })
 
-router.post("/careers/apply", contactLimiter, (req, res) => {
+router.post("/careers/apply", contactLimiter, (req, res, next) => {
   uploadCv.single("cv")(req, res, async (err) => {
     if (err) {
       return res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" })
@@ -229,73 +236,81 @@ router.post("/careers/apply", contactLimiter, (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: "CV file is required (PDF, DOC, or DOCX)" })
     }
-    if (!matchesCvMagic(req.file.path, req.file.mimetype)) {
-      removeUploadedFile(req.file.path)
-      return res.status(400).json({ error: "CV file content does not match PDF, DOC, or DOCX" })
-    }
-
-    const body = req.body as Record<string, string>
-    const positionSlug = trimString(body.positionSlug, 120)
-    const name = trimString(body.name, 120)
-    const email = trimString(body.email, 200)
-    const phone = trimString(body.phone, 40)
-    const message = trimString(body.message, 2000)
-    const positionTitleAr = trimString(body.positionTitleAr, 200)
-    const positionTitleEn = trimString(body.positionTitleEn, 200)
-
-    if (!isNonEmptyString(positionSlug) || !isNonEmptyString(name) || !isValidEmail(email) || !isNonEmptyString(phone)) {
-      return res.status(400).json({ error: "Position, name, valid email, and phone are required" })
-    }
-
-    const isGeneral = positionSlug === "general-application"
-    let titleAr = positionTitleAr
-    let titleEn = positionTitleEn
-
-    if (isGeneral) {
-      titleAr = titleAr || "طلب عام"
-      titleEn = titleEn || "General application"
-    } else {
-      const job = await ContentItem.findOne({ type: "job", slug: positionSlug, published: true })
-      if (!job) {
-        return res.status(404).json({ error: "This position is no longer open" })
-      }
-      titleAr = titleAr || job.title?.ar || ""
-      titleEn = titleEn || job.title?.en || ""
-    }
-
-    const cvFile = `/uploads/cv/${req.file.filename}`
-    const item = await JobApplication.create({
-      positionSlug,
-      positionTitle: {
-        ar: titleAr,
-        en: titleEn,
-      },
-      name,
-      email,
-      phone,
-      message,
-      cvFile,
-    })
-
+    const file = req.file
+    let saved = false
     try {
-      const mail = await sendCareersApplicationEmail({
+      if (!matchesCvMagic(file.path, file.mimetype)) {
+        return res.status(400).json({ error: "CV file content does not match PDF, DOC, or DOCX" })
+      }
+
+      const body = req.body as Record<string, string>
+      const positionSlug = trimString(body.positionSlug, 120)
+      const name = trimString(body.name, 120)
+      const email = trimString(body.email, 200)
+      const phone = trimString(body.phone, 40)
+      const message = trimString(body.message, 2000)
+      const positionTitleAr = trimString(body.positionTitleAr, 200)
+      const positionTitleEn = trimString(body.positionTitleEn, 200)
+
+      if (!isNonEmptyString(positionSlug) || !isNonEmptyString(name) || !isValidEmail(email) || !isNonEmptyString(phone)) {
+        return res.status(400).json({ error: "Position, name, valid email, and phone are required" })
+      }
+
+      const isGeneral = positionSlug === "general-application"
+      let titleAr = positionTitleAr
+      let titleEn = positionTitleEn
+
+      if (isGeneral) {
+        titleAr = titleAr || "طلب عام"
+        titleEn = titleEn || "General application"
+      } else {
+        const job = await ContentItem.findOne({ type: "job", slug: positionSlug, published: true })
+        if (!job) {
+          return res.status(404).json({ error: "This position is no longer open" })
+        }
+        titleAr = titleAr || job.title?.ar || ""
+        titleEn = titleEn || job.title?.en || ""
+      }
+
+      const cvFile = `/uploads/cv/${file.filename}`
+      const item = await JobApplication.create({
+        positionSlug,
+        positionTitle: {
+          ar: titleAr,
+          en: titleEn,
+        },
         name,
         email,
         phone,
         message,
-        positionSlug,
-        positionTitle: titleEn || positionSlug,
+        cvFile,
       })
-      console.log(`Job application saved: ${item._id.toString()} emailed=${mail.emailed}`)
-      res.status(201).json({ ok: true, id: item._id.toString(), emailed: mail.emailed })
-    } catch (mailErr) {
-      console.error("Job application email failed:", mailErr)
-      res.status(201).json({
-        ok: true,
-        id: item._id.toString(),
-        emailed: false,
-        warning: "Saved but email notification failed. Check SMTP settings.",
-      })
+      saved = true
+
+      try {
+        const mail = await sendCareersApplicationEmail({
+          name,
+          email,
+          phone,
+          message,
+          positionSlug,
+          positionTitle: titleEn || positionSlug,
+        })
+        console.log(`Job application saved: ${item._id.toString()} emailed=${mail.emailed}`)
+        res.status(201).json({ ok: true, id: item._id.toString(), emailed: mail.emailed })
+      } catch (mailErr) {
+        console.error("Job application email failed:", mailErr)
+        res.status(201).json({
+          ok: true,
+          id: item._id.toString(),
+          emailed: false,
+          warning: "Saved but email notification failed. Check SMTP settings.",
+        })
+      }
+    } catch (handlerErr) {
+      next(handlerErr)
+    } finally {
+      if (!saved) removeUploadedFile(file.path)
     }
   })
 })

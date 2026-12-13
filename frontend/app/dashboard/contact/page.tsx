@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { Mail, Phone, Trash2, CheckCircle2, Circle, RefreshCw, Eye, X } from "lucide-react"
-import { adminLocale, mapAdminError } from "@/lib/admin-i18n"
+import { formatDate, mapAdminError } from "@/lib/admin-i18n"
 import { adminFetch, type ContactMessage } from "@/lib/api"
 import { adminTf } from "@/lib/admin-tf"
 import { PageHeader, Panel, LoadingBlock, Alert, DashButton, FilterTabs } from "@/components/dashboard/ui"
@@ -18,22 +18,16 @@ function sourceLabel(source: ContactMessage["source"], t: ReturnType<typeof useL
   return t("admin.contact.sourceContact")
 }
 
+function leadSourceLabel(item: ContactMessage, t: ReturnType<typeof useLanguage>["t"]) {
+  if (!item.tracking) return "—"
+  return item.tracking.channel === "direct" ? t("admin.leadSource.direct") : item.tracking.channel
+}
+
 function resolveCampaignSlug(item: ContactMessage): string {
   const stored = item.campaignSlug?.trim()
   if (stored) return stored
   const match = item.message?.match(/\/lp\/([a-z0-9-]+)/i)
   return match?.[1] ?? ""
-}
-
-function formatDate(value: string, lang: "ar" | "en") {
-  try {
-    return new Intl.DateTimeFormat(adminLocale(lang), {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(value))
-  } catch {
-    return value
-  }
 }
 
 export default function DashboardContactPage() {
@@ -190,6 +184,7 @@ export default function DashboardContactPage() {
                     <th className="px-3 py-2 text-start font-semibold">{t("admin.common.email")}</th>
                     <th className="px-3 py-2 text-start font-semibold">{t("admin.common.phone")}</th>
                     <th className="px-3 py-2 text-start font-semibold">{t("admin.common.source")}</th>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.leadSource.title")}</th>
                     <th className="px-3 py-2 text-start font-semibold">{t("admin.contact.campaign")}</th>
                     <th className="px-3 py-2 text-start font-semibold">{t("admin.common.date")}</th>
                     <th className="px-3 py-2 text-start font-semibold">{t("admin.common.actions")}</th>
@@ -230,6 +225,12 @@ export default function DashboardContactPage() {
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
                           {sourceLabel(item.source, t)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 font-medium text-navy">
+                          {leadSourceLabel(item, t)}
+                          {item.tracking?.utmCampaign ? (
+                            <span className="block text-xs font-normal text-muted-foreground">{item.tracking.utmCampaign}</span>
+                          ) : null}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2" dir="ltr">
                           {campaignSlug ? (
@@ -350,6 +351,24 @@ export default function DashboardContactPage() {
                       /lp/{selectedCampaignSlug}
                     </Link>
                   </dd>
+                </div>
+              ) : null}
+              {selectedMessage.tracking ? (
+                <div>
+                  <dt className="font-semibold text-muted-foreground">{t("admin.leadSource.title")}</dt>
+                  <dd>{leadSourceLabel(selectedMessage, t)}</dd>
+                  {[
+                    [t("admin.leadSource.medium"), selectedMessage.tracking.utmMedium],
+                    [t("admin.leadSource.utmCampaign"), selectedMessage.tracking.utmCampaign],
+                    [t("admin.leadSource.referrer"), selectedMessage.tracking.referrer],
+                    [t("admin.leadSource.landingPage"), selectedMessage.tracking.landingPage],
+                  ].map(([label, value]) =>
+                    value ? (
+                      <dd key={label} className="break-all text-xs text-muted-foreground">
+                        {label}: <bdi>{value}</bdi>
+                      </dd>
+                    ) : null,
+                  )}
                 </div>
               ) : null}
               {selectedMessage.company ? (

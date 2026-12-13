@@ -131,12 +131,13 @@ async function isMaintenanceModeEnabled() {
     const res = await fetch(`${getApiUrl()}/api/public/maintenance`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(2500),
     })
     if (!res.ok) return false
     const json = (await res.json()) as { maintenanceMode?: boolean }
     return Boolean(json.maintenanceMode)
   } catch {
-    // Fail open if API is temporarily unavailable.
+    // Fail open if the API is unavailable or slow.
     return false
   }
 }

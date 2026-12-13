@@ -35,6 +35,7 @@ export default function DashboardUsersPage() {
   const [confirmPassword, setConfirmPassword] = useState("")
   const [saving, setSaving] = useState(false)
   const [meEmail, setMeEmail] = useState<string | null>(null)
+  const [canManage, setCanManage] = useState(false)
 
   async function load(silent = false) {
     if (!silent) setLoading(true)
@@ -42,10 +43,11 @@ export default function DashboardUsersPage() {
     try {
       const [list, me] = await Promise.all([
         adminFetch<AdminUser[]>("/api/admin/users"),
-        adminFetch<{ user: { email: string } }>("/api/auth/me"),
+        adminFetch<{ user: { email: string; isSuperAdmin: boolean } }>("/api/auth/me"),
       ])
       setUsers(list)
       setMeEmail(me.user.email)
+      setCanManage(me.user.isSuperAdmin)
     } catch (err) {
       setError(mapAdminError(lang, err instanceof Error ? err.message : "", t("admin.users.loadFailed")))
     } finally {
@@ -120,10 +122,12 @@ export default function DashboardUsersPage() {
               <RefreshCw className="size-4" />
               {t("admin.users.refresh")}
             </DashButton>
-            <DashButton type="button" onClick={() => setShowForm((v) => !v)}>
-              <Plus className="size-4" />
-              {t("admin.users.add")}
-            </DashButton>
+            {canManage && (
+              <DashButton type="button" onClick={() => setShowForm((v) => !v)}>
+                <Plus className="size-4" />
+                {t("admin.users.add")}
+              </DashButton>
+            )}
           </div>
         }
       />
@@ -131,7 +135,9 @@ export default function DashboardUsersPage() {
       {error && <Alert variant="error">{error}</Alert>}
       {message && <Alert variant="success">{message}</Alert>}
 
-      {showForm && (
+      {!loading && !canManage && <Alert variant="info">{t("admin.users.superOnly")}</Alert>}
+
+      {canManage && showForm && (
         <Panel title={t("admin.users.addTitle")} description={t("admin.users.addDesc")}>
           <form onSubmit={createUser} className="grid max-w-xl gap-4">
             <FormField label={t("admin.common.email")}>
@@ -232,7 +238,7 @@ export default function DashboardUsersPage() {
                         <DashButton
                           type="button"
                           variant="danger"
-                          disabled={isMe || busyId === user.id || users.length <= 1}
+                          disabled={!canManage || isMe || busyId === user.id || users.length <= 1}
                           onClick={() => removeUser(user)}
                           className="!px-3 !py-1.5"
                         >

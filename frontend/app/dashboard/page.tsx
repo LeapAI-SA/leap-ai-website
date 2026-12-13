@@ -36,6 +36,16 @@ export default function DashboardHomePage() {
       .catch(() => setStats(null))
   }, [])
 
+  const [leadSources, setLeadSources] = useState<{ channel: string | null; count: number }[] | null>(null)
+
+  useEffect(() => {
+    adminFetch<{ channel: string | null; count: number }[]>("/api/admin/lead-sources")
+      .then(setLeadSources)
+      .catch(() => setLeadSources(null))
+  }, [])
+
+  const leadTotal = leadSources?.reduce((sum, row) => sum + row.count, 0) ?? 0
+
   const quickActions = [
     {
       href: "/dashboard/settings",
@@ -135,6 +145,34 @@ export default function DashboardHomePage() {
           tone={stats?.maintenance ? "warning" : "success"}
         />
       </div>
+
+      <Panel title={t("admin.leadSource.panelTitle")} description={t("admin.leadSource.panelDesc")}>
+        {leadTotal === 0 ? (
+          <p className="text-sm text-muted-foreground">{leadSources ? t("admin.leadSource.empty") : "—"}</p>
+        ) : (
+          <ul className="space-y-3">
+            {leadSources?.slice(0, 10).map((row) => (
+              <li key={row.channel ?? ""}>
+                <div className="flex items-center justify-between gap-4 text-sm">
+                  <span className="truncate font-semibold text-navy">
+                    {row.channel === null
+                      ? t("admin.leadSource.untracked")
+                      : row.channel === "direct"
+                        ? t("admin.leadSource.direct")
+                        : row.channel}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {row.count} ({Math.round((row.count / leadTotal) * 100)}%)
+                  </span>
+                </div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${(row.count / leadTotal) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Panel title={t("admin.home.quickActions")} description={t("admin.home.quickActionsDesc")} className="lg:col-span-3">

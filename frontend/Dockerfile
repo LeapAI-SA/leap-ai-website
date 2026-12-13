@@ -25,7 +25,7 @@ ENV INDEXNOW_KEY=$INDEXNOW_KEY
 ENV SKIP_CMS_FETCH=true
 ENV NEXT_TELEMETRY_DISABLED=1
 # Alpine is musl; npm often installs the gnu SWC optional dep instead.
-RUN npm install --no-save @next/swc-linux-x64-musl@16.2.6
+RUN npm install --no-save @next/swc-linux-x64-musl@16.5.1
 RUN npm run build
 
 FROM node:22-alpine AS runner

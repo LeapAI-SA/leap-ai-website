@@ -11,6 +11,20 @@ const contactMessageSchema = new Schema(
     message: { type: String, default: "", trim: true, maxlength: 500 },
     campaignSlug: { type: String, default: "", trim: true, maxlength: 120 },
     phoneDigits: { type: String, default: "", trim: true, maxlength: 20 },
+    tracking: {
+      type: new Schema(
+        {
+          channel: { type: String, required: true },
+          utmSource: { type: String, default: "" },
+          utmMedium: { type: String, default: "" },
+          utmCampaign: { type: String, default: "" },
+          referrer: { type: String, default: "" },
+          landingPage: { type: String, default: "" },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     read: { type: Boolean, default: false },
   },
   { timestamps: true },
@@ -40,6 +54,7 @@ export function serializeContactMessage(item: InstanceType<typeof ContactMessage
     phone: item.phone,
     message: item.message,
     campaignSlug: item.campaignSlug ?? "",
+    tracking: item.tracking ?? null,
     read: item.read,
     createdAt: item.createdAt,
   }

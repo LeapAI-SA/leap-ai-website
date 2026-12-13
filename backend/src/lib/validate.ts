@@ -26,6 +26,22 @@ export function isContentType(value: unknown): value is ContentType {
   return typeof value === "string" && CONTENT_TYPES.includes(value as ContentType)
 }
 
+/** Where a lead came from, as reported by the visitor's browser. Null when nothing was sent. */
+export function sanitizeLeadTracking(value: unknown) {
+  if (!value || typeof value !== "object") return null
+  const v = value as Record<string, unknown>
+  const utmSource = trimString(v.utmSource, 100).toLowerCase()
+  const referrer = trimString(v.referrer, 200).toLowerCase()
+  return {
+    channel: utmSource || referrer || "direct",
+    utmSource,
+    utmMedium: trimString(v.utmMedium, 100),
+    utmCampaign: trimString(v.utmCampaign, 200),
+    referrer,
+    landingPage: trimString(v.landingPage, 300),
+  }
+}
+
 /** Allow http(s) URLs only — blocks javascript:, data:, etc. */
 export function sanitizeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null

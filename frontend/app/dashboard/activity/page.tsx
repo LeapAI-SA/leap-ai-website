@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Activity, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 import { mapAdminError, adminLocale } from "@/lib/admin-i18n"
 import { adminFetch } from "@/lib/api"
 import { Alert, DashButton, EmptyState, LoadingBlock, PageHeader, Panel } from "@/components/dashboard/ui"

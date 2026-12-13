@@ -239,7 +239,7 @@ router.post("/mfa/verify", mfaVerifyLimiter, async (req, res) => {
   const consumed = await MfaChallenge.findOneAndUpdate(
     { _id: challenge._id, consumedAt: null, attempts: { $lt: MFA_MAX_ATTEMPTS }, expiresAt: { $gt: new Date() } },
     { $set: { consumedAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   )
   if (!consumed) {
     return res.status(401).json({ error: "Invalid or expired verification code" })

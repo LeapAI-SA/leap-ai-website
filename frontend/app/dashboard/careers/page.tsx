@@ -1,23 +1,12 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Mail, Phone, Trash2, CheckCircle2, Circle, RefreshCw, Eye, X, Download, Briefcase } from "lucide-react"
-import { adminLocale, mapAdminError } from "@/lib/admin-i18n"
+import { Mail, Trash2, CheckCircle2, Circle, RefreshCw, Eye, X, Download, Briefcase } from "lucide-react"
+import { formatDate, mapAdminError } from "@/lib/admin-i18n"
 import { adminFetch, downloadJobApplicationCv, type JobApplicationPublic } from "@/lib/api"
 import { adminTf } from "@/lib/admin-tf"
 import { PageHeader, Panel, LoadingBlock, Alert, DashButton } from "@/components/dashboard/ui"
 import { useLanguage } from "@/lib/i18n"
-
-function formatDate(value: string, lang: "ar" | "en") {
-  try {
-    return new Intl.DateTimeFormat(adminLocale(lang), {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(value))
-  } catch {
-    return value
-  }
-}
 
 function positionLabel(item: JobApplicationPublic, lang: "ar" | "en") {
   return (lang === "ar" ? item.positionTitle.ar : item.positionTitle.en) || item.positionTitle.en || item.positionSlug

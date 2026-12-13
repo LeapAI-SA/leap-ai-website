@@ -1,6 +1,7 @@
 export type Localized = { ar: string; en: string }
 
 import { getApiUrl, getClientApiUrl, isBuildPhase } from "./api-url"
+import { getLeadSource } from "./lead-source"
 
 import type { SocialLinks } from "./social-links"
 import type { SiteNavigation } from "./site-nav"
@@ -82,6 +83,15 @@ export type ContactMessage = {
   phone: string
   message: string
   campaignSlug?: string
+  /** Null for leads saved before source tracking was added. */
+  tracking: {
+    channel: string
+    utmSource: string
+    utmMedium: string
+    utmCampaign: string
+    referrer: string
+    landingPage: string
+  } | null
   read: boolean
   createdAt: string
 }
@@ -213,6 +223,13 @@ export async function logoutAdmin() {
   }
 }
 
+function redirectIfSessionExpired(res: Response) {
+  if (res.status !== 401 || typeof window === "undefined") return
+  setAuthSession(false)
+  window.location.replace("/dashboard/login?sessionExpired=1")
+  throw new Error("Unauthorized")
+}
+
 export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await clientFetch(`${browserApiUrl()}${path}`, {
     ...init,
@@ -222,11 +239,7 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
     },
   })
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== "undefined") {
-      setAuthSession(false)
-      window.location.replace("/dashboard/login?sessionExpired=1")
-      throw new Error("Unauthorized")
-    }
+    redirectIfSessionExpired(res)
     const err = await res.json().catch(() => ({ error: res.statusText }))
     throw new Error(err.error ?? "Request failed")
   }
@@ -320,17 +333,22 @@ export async function cancelAdminMfa() {
   await clientFetch(`${browserApiUrl()}/api/auth/mfa/cancel`, { method: "POST" }).catch(() => undefined)
 }
 
-export async function submitDemoRequest(payload: { name: string; email: string; phone: string }) {
-  const res = await clientFetch(`${browserApiUrl()}/api/public/demo`, {
+async function postPublicForm<T>(path: string, body: BodyInit, failMessage: string): Promise<T> {
+  const res = await clientFetch(`${browserApiUrl()}/api/public/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    // For FormData the browser sets the multipart header itself.
+    headers: typeof body === "string" ? { "Content-Type": "application/json" } : undefined,
+    body,
   })
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: "Failed to send demo request" }))
-    throw new Error(err.error ?? "Failed to send demo request")
+    const err = await res.json().catch(() => ({ error: failMessage }))
+    throw new Error(err.error ?? failMessage)
   }
-  return res.json() as Promise<{ ok: boolean; id: string; emailed?: boolean }>
+  return res.json()
+}
+
+export async function submitDemoRequest(payload: { name: string; email: string; phone: string }) {
+  return postPublicForm<{ ok: boolean; id: string; emailed?: boolean }>("demo", JSON.stringify({ ...payload, tracking: getLeadSource() }), "Failed to send demo request")
 }
 
 export async function submitCampaignLead(payload: {
@@ -339,16 +357,7 @@ export async function submitCampaignLead(payload: {
   email: string
   phone: string
 }) {
-  const res = await clientFetch(`${browserApiUrl()}/api/public/campaign-lead`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: "Failed to send campaign lead" }))
-    throw new Error(err.error ?? "Failed to send campaign lead")
-  }
-  return res.json() as Promise<{ ok: boolean; id: string; emailed?: boolean }>
+  return postPublicForm<{ ok: boolean; id: string; emailed?: boolean }>("campaign-lead", JSON.stringify({ ...payload, tracking: getLeadSource() }), "Failed to send campaign lead")
 }
 
 export async function submitContactMessage(payload: {
@@ -360,28 +369,11 @@ export async function submitContactMessage(payload: {
   phone: string
   message: string
 }) {
-  const res = await clientFetch(`${browserApiUrl()}/api/public/contact`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: "Failed to send message" }))
-    throw new Error(err.error ?? "Failed to send message")
-  }
-  return res.json() as Promise<{ ok: boolean; id: string }>
+  return postPublicForm<{ ok: boolean; id: string }>("contact", JSON.stringify({ ...payload, tracking: getLeadSource() }), "Failed to send message")
 }
 
 export async function submitJobApplication(form: FormData) {
-  const res = await clientFetch(`${browserApiUrl()}/api/public/careers/apply`, {
-    method: "POST",
-    body: form,
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: "Failed to submit application" }))
-    throw new Error(err.error ?? "Failed to submit application")
-  }
-  return res.json() as Promise<{ ok: boolean; id: string; emailed?: boolean }>
+  return postPublicForm<{ ok: boolean; id: string; emailed?: boolean }>("careers/apply", form, "Failed to submit application")
 }
 
 export async function uploadAdminImage(file: File): Promise<string> {
@@ -392,11 +384,7 @@ export async function uploadAdminImage(file: File): Promise<string> {
     body: form,
   })
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== "undefined") {
-      setAuthSession(false)
-      window.location.replace("/dashboard/login?sessionExpired=1")
-      throw new Error("Unauthorized")
-    }
+    redirectIfSessionExpired(res)
     if (res.status === 413) {
       throw new Error("The server rejected the file as too large (check the nginx client_max_body_size).")
     }
@@ -410,11 +398,7 @@ export async function uploadAdminImage(file: File): Promise<string> {
 export async function downloadJobApplicationCv(id: string, filename = "cv.pdf") {
   const res = await clientFetch(`${browserApiUrl()}/api/admin/job-applications/${id}/cv`)
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== "undefined") {
-      setAuthSession(false)
-      window.location.replace("/dashboard/login?sessionExpired=1")
-      throw new Error("Unauthorized")
-    }
+    redirectIfSessionExpired(res)
     const err = await res.json().catch(() => ({ error: "Download failed" }))
     throw new Error(err.error ?? "Download failed")
   }

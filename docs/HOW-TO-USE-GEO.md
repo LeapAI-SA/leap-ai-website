@@ -51,8 +51,8 @@ This is your main job.
 
 1. Open the admin login page in your browser  
 2. Log in:
-   - **Email:** `admin@leapai.ai`
-   - **Password:** `admin123`
+   - **Email:** your admin email
+   - **Password:** your own password
 3. Go to **Settings**
 4. Update:
    - **Homepage FAQ** — questions and answers (Arabic + English)
@@ -216,7 +216,7 @@ Copy each link into the browser address bar. Press Enter.
 ### Test 3 — Check you can log into the Dashboard
 
 1. Open: `https://leapai.ai/dashboard/login`
-2. Log in with `admin@leapai.ai` / `admin123`
+2. Log in with your admin email and password
 3. Open **Settings** — page should load
 
 **Pass:** Login works and Settings opens  

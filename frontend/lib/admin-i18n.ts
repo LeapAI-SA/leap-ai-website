@@ -14,3 +14,15 @@ export function mapAdminError(lang: Lang, raw: string, fallbackText: string): st
 export function adminLocale(lang: Lang): string {
   return lang === "ar" ? "ar-SA" : "en-US"
 }
+
+/** Date + time, as shown in the contact and careers inboxes. */
+export function formatDate(value: string, lang: "ar" | "en") {
+  try {
+    return new Intl.DateTimeFormat(adminLocale(lang), {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(value))
+  } catch {
+    return value
+  }
+}

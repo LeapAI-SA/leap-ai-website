@@ -4,7 +4,6 @@ import { articleCanonicalPath } from "./article-paths"
 import { withLocalePrefix, type SiteLang } from "./locale-path"
 import {
   absoluteUrl,
-  buildBreadcrumbJsonLd,
   buildCollectionPageJsonLd,
   buildPageMetadata,
   getSiteUrl,
@@ -81,15 +80,4 @@ export function buildResourcesListJsonLd(items: ArticleItem[], locale: SiteLang 
       url: absoluteUrl(articleCanonicalPath(item)),
     })),
   })
-}
-
-export function buildArticleBreadcrumbJsonLd(item: ArticleItem, locale: SiteLang = "ar") {
-  return buildBreadcrumbJsonLd(locale, [
-    { label: { en: "Home", ar: "الرئيسية" }, path: "/" },
-    { label: { en: "Article", ar: "مقال" }, path: "/resources" },
-    {
-      label: { en: item.title.en || item.title.ar, ar: item.title.ar || item.title.en },
-      path: articleCanonicalPath(item),
-    },
-  ])
 }

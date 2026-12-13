@@ -17,30 +17,30 @@ type SeedArticle = {
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-export async function upsertArticlesFromSeed() {
+/** `overwrite: false` only adds missing articles, so edits made in the CMS survive a restart. */
+export async function upsertArticlesFromSeed({ overwrite }: { overwrite: boolean }) {
   const path = join(__dirname, "../data/articles-seed.json")
   const articles = JSON.parse(readFileSync(path, "utf-8")) as SeedArticle[]
   const slugs = new Set<string>()
 
   for (const [index, item] of articles.entries()) {
     slugs.add(item.slug)
-    await ContentItem.findOneAndUpdate(
-      { slug: item.slug },
-      {
-        type: "article",
-        slug: item.slug,
-        groupSlug: "",
-        groupTitle: { ar: "", en: "" },
-        title: item.title,
-        excerpt: item.excerpt,
-        description: item.description,
-        features: item.features,
-        image: item.image ?? "",
-        published: true,
-        sortOrder: item.sortOrder ?? index,
-      },
-      { upsert: true, new: true },
-    )
+    const fields = {
+      type: "article" as const,
+      slug: item.slug,
+      groupSlug: "",
+      groupTitle: { ar: "", en: "" },
+      title: item.title,
+      excerpt: item.excerpt,
+      description: item.description,
+      features: item.features,
+      image: item.image ?? "",
+      published: true,
+      sortOrder: item.sortOrder ?? index,
+    }
+    await ContentItem.updateOne({ slug: item.slug }, overwrite ? { $set: fields } : { $setOnInsert: fields }, {
+      upsert: true,
+    })
   }
 
   await cacheDel("public:content:article")

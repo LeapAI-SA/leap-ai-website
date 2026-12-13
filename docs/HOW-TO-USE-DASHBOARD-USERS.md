@@ -13,10 +13,10 @@ Every person who can open `/dashboard` must have an **admin account** (email + p
 From **Dashboard → Users** you can:
 
 - See all admin accounts
-- **Add** a new admin (full access to settings, content, careers, contact, GEO)
-- **Delete** an admin you no longer need
+- **Add** a new admin — super admin only (full access to settings, content, careers, contact, GEO)
+- **Delete** an admin you no longer need — super admin only
 
-There are **no separate roles** — every user has full dashboard access.
+Every admin has full dashboard access, except that **only the super admin (`a.osman@bab.com.sa`) can add or delete accounts**. Other admins can see the list but not change it.
 
 | Field | Value |
 |-------|--------|
@@ -68,7 +68,7 @@ Use **Refresh** if the list looks out of date.
 
 ![Add user form](./images/dashboard-users-add-form.png)
 
-The new person can sign in immediately at `/dashboard/login` with that email and password. They get the **same full access** you have (settings, content, careers inbox, contact inbox, GEO, and users).
+The new person can sign in immediately at `/dashboard/login` with that email and password. They get full access to settings, content, careers inbox, contact inbox and GEO, but cannot add or delete accounts.
 
 ### Common errors
 
@@ -90,6 +90,7 @@ The new person can sign in immediately at `/dashboard/login` with that email and
 
 | Rule | Why |
 |------|-----|
+| Only the **super admin** can add or delete | Keeps control of access with one account |
 | You **cannot** delete yourself | Prevents locking yourself out by mistake |
 | You **cannot** delete the **last** admin | Always keeps at least one account that can log in |
 
@@ -115,12 +116,12 @@ Remember to click **Save** at the bottom after editing Settings.
 ## How it works (simple flow)
 
 ```text
-Admin logs in
+Super admin logs in
     → Opens Dashboard → Users
     → Adds email + password
     → Backend stores password securely (hashed)
     → New admin logs in at /dashboard/login
-    → Same full dashboard access
+    → Full dashboard access, without user management
 ```
 
 ---
@@ -141,7 +142,7 @@ Admin logs in
 ## Tips
 
 - Share the login URL, email, and a strong password **privately** (not in a public chat)
-- Ask the new user to change the password after first login if your process requires it (today: an admin must delete and recreate the account to reset a password)
+- Ask the new user to change the password after first login if your process requires it (today: the super admin must delete and recreate the account to reset a password)
 - Use **Arabic / English** toggle in the dashboard header — Users and Settings are translated
 
 ---

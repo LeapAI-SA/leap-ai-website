@@ -1,4 +1,3 @@
-import { GEO_ROOT_PATHS } from "./geo-paths"
 import { withBasePath } from "./media"
 import { absoluteUrl } from "./seo"
 import { getPublicSiteUrl } from "./site-url"

@@ -401,7 +401,7 @@ This is easier to start but harder to scale than Cloud Run.
 
 ## 17. Post-deployment checklist
 
-- [ ] Change default admin password (`admin123` → strong password)  
+- [ ] Use a strong, unique admin password  
 - [ ] Set `ENFORCE_PROD_SECRETS=true` on backend  
 - [ ] Set `SEED_ON_START=false` after initial seed  
 - [ ] Verify `https://leapai.ai` loads  

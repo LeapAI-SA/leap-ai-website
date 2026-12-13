@@ -1,8 +1,10 @@
 "use client"
 
+import { useEffect } from "react"
 import { LanguageProvider } from "@/lib/i18n"
 import { SiteSettingsProvider } from "@/lib/site-settings-context"
 import { NavContentProvider } from "@/lib/nav-content-context"
+import { captureLeadSource } from "@/lib/lead-source"
 import type { PublicSiteSettings } from "@/lib/api"
 import type { NavContent } from "@/lib/cms"
 import type { SiteLang } from "@/lib/locale-path"
@@ -19,6 +21,8 @@ export function AppProviders({
   nav: NavContent
   locale?: SiteLang
 }) {
+  useEffect(captureLeadSource, [])
+
   return (
     <SiteSettingsProvider initialSettings={initialSettings}>
       <NavContentProvider nav={nav}>

@@ -9,8 +9,8 @@
 | Field | Value |
 |-------|--------|
 | **URL** | `https://your-domain.com/dashboard/login` |
-| **Email** | `admin@leapai.ai` |
-| **Password** | `admin123` |
+| **Email** | Your admin email |
+| **Password** | Your own password |
 
 Local: http://localhost:3000/dashboard/login
 
@@ -24,7 +24,8 @@ After login you see the main dashboard with:
 - **Users** — add/remove people who can log in to the dashboard ([full guide](./HOW-TO-USE-DASHBOARD-USERS.md))
 - **GEO** — check AI crawler files and AI search readiness
 - **Content library** — Solutions, Products, Use cases, jobs pages
-- **Contact Us inbox** — messages from the contact form
+- **Lead sources** — where your leads came from (ads, other websites, or direct)
+- **Contact Us inbox** — messages from the contact form, with the source of each lead
 - **Careers inbox** — job applications and CV downloads
 - **Create new page** — add new content
 

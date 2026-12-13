@@ -463,28 +463,6 @@ export function buildRootMetadata(
   }
 }
 
-export function buildOrganizationSchema(settings?: {
-  contact?: { phone?: string; email?: string }
-  images?: { logo?: string }
-}) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: siteConfig.name,
-    url: getSiteUrl(),
-    logo: resolveOgImage(settings?.images?.logo ?? "/leapai-logo.png"),
-    description: siteConfig.descriptionEn,
-    contactPoint: {
-      "@type": "ContactPoint",
-      telephone: settings?.contact?.phone ?? "+966-53-553-3627",
-      email: settings?.contact?.email ?? "info@leapai.ai",
-      contactType: "customer service",
-      availableLanguage: ["Arabic", "English"],
-    },
-    sameAs: [getSiteUrl()],
-  }
-}
-
 export function buildWebsiteSchema() {
   const orgId = `${getSiteUrl()}/#organization`
   return {

@@ -8,12 +8,6 @@ export type CaseStudy = {
   image?: string
 }
 
-export const caseCategoryTitles: Record<CaseCategory, { ar: string; en: string }> = {
-  cx: { ar: "تجربة العملاء", en: "CX" },
-  da: { ar: "تحليل البيانات", en: "DA" },
-  "mobile-web": { ar: "حلول التطبيقات والمواقع", en: "Mobile and Web Solutions" },
-}
-
 export function isCaseCategory(value: string): value is CaseCategory {
   return value === "cx" || value === "da" || value === "mobile-web"
 }

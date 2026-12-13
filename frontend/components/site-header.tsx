@@ -238,7 +238,6 @@ export function SiteHeader() {
                 ))}
 
                 <MobileGroup
-                  id="solutions"
                   label={t("nav.solutions")}
                   href={sitePath("/solutions", lang)}
                   open={mobileSub === "solutions"}
@@ -248,7 +247,6 @@ export function SiteHeader() {
                   basePath="/solutions"
                 />
                 <MobileGroup
-                  id="products"
                   label={t("nav.products")}
                   href={sitePath("/products", lang)}
                   open={mobileSub === "products"}
@@ -258,7 +256,6 @@ export function SiteHeader() {
                   basePath="/products"
                 />
                 <MobileGroup
-                  id="use-cases"
                   label={t("nav.useCases")}
                   href={sitePath("/use-cases", lang)}
                   open={mobileSub === "use-cases"}
@@ -342,7 +339,6 @@ function SimpleList({ items, basePath }: { items: NavItem[]; basePath: string })
 }
 
 function MobileGroup({
-  id,
   label,
   href,
   open,
@@ -351,7 +347,6 @@ function MobileGroup({
   items,
   basePath,
 }: {
-  id: string
   label: string
   href: string
   open: boolean

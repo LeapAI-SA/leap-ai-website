@@ -23,11 +23,12 @@ LeapAI monorepo for:
 ## Admin Credentials (local development only)
 
 - Email: `admin@leapai.ai`
-- Password: `admin123`
+- Password: the `ADMIN_PASSWORD` you set in `backend/.env` before the first seed
 
 Do **not** use these values in production. Set a strong `JWT_SECRET` (32+ chars), `ADMIN_PASSWORD`, and `MONGO_ROOT_PASSWORD`, and set `ENFORCE_PROD_SECRETS=true`.
 
 > **Simple admin guide (no programming):** see [docs/HOW-TO-USE-ADMIN.md](docs/HOW-TO-USE-ADMIN.md)
+> **Latest changes and deploy steps:** see [docs/WHATS-NEW-2026-12.md](docs/WHATS-NEW-2026-12.md)
 
 ---
 
@@ -62,7 +63,7 @@ REDIS_URL=redis://localhost:6379
 JWT_SECRET=dev-jwt-secret-change-in-production
 CORS_ORIGIN=http://localhost:3000
 ADMIN_EMAIL=admin@leapai.ai
-ADMIN_PASSWORD=admin123
+ADMIN_PASSWORD=<choose-a-password>
 ENFORCE_PROD_SECRETS=false
 ```
 
@@ -135,6 +136,8 @@ Verify:
 ---
 
 ## Quick Start (Docker — full stack)
+
+Set `JWT_SECRET` (random, 32+ characters) and `ADMIN_PASSWORD` in the root `.env` first — the containers run in production mode.
 
 ```powershell
 docker compose up --build -d

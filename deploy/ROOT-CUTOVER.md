@@ -20,7 +20,9 @@ git pull
 docker compose up --build -d
 ```
 
-Or PM2: `pm2 restart ecosystem.config.cjs --update-env`
+The backend will not start without a random `JWT_SECRET` of 32+ characters.
+
+Or PM2: `npm run build`, then `pm2 start ecosystem.production.config.cjs`
 
 ## 3. Nginx
 
@@ -122,3 +124,9 @@ Confirm:
 - Confirm `/en/r24` → `/products/ai-recruiter` (200) and unknown `/en/foo` → `/` (not a soft-404)
 - Bing/GSC URL Removals only for URLs that still hard-404 after redirects
 - Confirm GEO files contain `https://leapai.ai` URLs (not localhost or webhook host)
+
+## 6. Super admin account
+
+Only `a.osman@bab.com.sa` can add or delete admin accounts, so that account must exist. If it is missing, set `ADMIN_EMAIL=a.osman@bab.com.sa` and a strong `ADMIN_PASSWORD`, then run the seed once (`node dist/seed.js` in the backend container, or `npm run seed`). Seeding never changes an existing password.
+
+To replace the super admin password, delete that one user from the `users` collection in MongoDB, then run the seed with the new `ADMIN_PASSWORD`.

@@ -361,10 +361,6 @@ function uniqueQuestions(): GeoFaqItem[] {
   return GEO_BANK_UNIQUE_EN.map((en) => item(en))
 }
 
-export function geoBankEnglishQuestions(): string[] {
-  return geoQuestionBankItems().map((item) => item.question.en)
-}
-
 /** Full 1,000-question GEO bank (unique + 24×7 industry + 10×6 city). Deduped when merged. */
 export function geoQuestionBankItems(): GeoFaqItem[] {
   return [...uniqueQuestions(), ...industryQuestions(), ...cityQuestions()]

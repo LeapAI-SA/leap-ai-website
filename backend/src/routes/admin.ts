@@ -8,7 +8,7 @@ import { ContactMessage, serializeContactMessage } from "../models/ContactMessag
 import { JobApplication, serializeJobApplication } from "../models/JobApplication.js"
 import { User } from "../models/User.js"
 import { LoginActivity } from "../models/LoginActivity.js"
-import { requireAuth, requireAdmin } from "../middleware/auth.js"
+import { requireAuth, requireAdmin, requireSuperAdmin } from "../middleware/auth.js"
 import {
   isContentType,
   isValidEmail,
@@ -244,20 +244,22 @@ router.post("/content", async (req, res) => {
   if (officialEmailRaw && !isValidEmail(officialEmailRaw)) {
     return res.status(400).json({ error: "Invalid officialEmail" })
   }
+  // Mongoose casts and validates these against the schema on create.
+  const localized = body as Record<"groupTitle" | "title" | "excerpt" | "description" | "profileDescription", { ar?: string; en?: string } | undefined>
   const item = await ContentItem.create({
     type: body.type,
     slug,
     groupSlug: typeof body.groupSlug === "string" ? body.groupSlug : "",
-    groupTitle: body.groupTitle,
-    title: body.title,
-    excerpt: body.excerpt,
-    description: body.description,
-    features: body.features,
+    groupTitle: localized.groupTitle,
+    title: localized.title,
+    excerpt: localized.excerpt,
+    description: localized.description,
+    features: body.features as { ar?: string[]; en?: string[] } | undefined,
     image,
     contactPhone: typeof body.contactPhone === "string" ? body.contactPhone.slice(0, 40) : "",
     officialWebsite: officialWebsite || "",
     officialEmail: officialEmailRaw,
-    profileDescription: body.profileDescription,
+    profileDescription: localized.profileDescription,
     published: body.published !== false,
     sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : 0,
   })
@@ -357,6 +359,15 @@ router.get("/contact-messages", async (_req, res) => {
   res.json(items.map(serializeContactMessage))
 })
 
+/** Lead totals per source, across all leads (the inbox only lists the newest 200). */
+router.get("/lead-sources", async (_req, res) => {
+  const rows = await ContactMessage.aggregate<{ _id: string | null; count: number }>([
+    { $group: { _id: { $ifNull: ["$tracking.channel", null] }, count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+  ])
+  res.json(rows.map((row) => ({ channel: row._id, count: row.count })))
+})
+
 router.patch("/contact-messages/:id", async (req, res) => {
   const item = await ContactMessage.findById(req.params.id)
   if (!item) return res.status(404).json({ error: "Not found" })
@@ -446,7 +457,7 @@ router.get("/activity", async (req, res) => {
   )
 })
 
-router.post("/users", async (req, res) => {
+router.post("/users", requireSuperAdmin, async (req, res) => {
   const email = typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim() : ""
   const password = typeof req.body?.password === "string" ? req.body.password : ""
 
@@ -467,7 +478,7 @@ router.post("/users", async (req, res) => {
   res.status(201).json(serializeAdminUser(user))
 })
 
-router.delete("/users/:id", async (req, res) => {
+router.delete("/users/:id", requireSuperAdmin, async (req, res) => {
   const user = await User.findById(req.params.id)
   if (!user) return res.status(404).json({ error: "Not found" })
 

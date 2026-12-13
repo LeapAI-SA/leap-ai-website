@@ -121,7 +121,7 @@ function indexNowApiUrl() {
 }
 
 export default function DashboardGeoPage() {
-  const { lang, t } = useLanguage()
+  const { t } = useLanguage()
   const [siteUrl, setSiteUrl] = useState("")
   const [fileUrls, setFileUrls] = useState<Record<string, string>>({})
   const [results, setResults] = useState<Record<string, CheckResult>>({})
