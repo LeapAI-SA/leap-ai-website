@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { FileText, Settings, Globe, Server, Shield, ArrowUpRight, Mail, Sparkles } from "lucide-react"
-import { adminFetch } from "@/lib/api"
+import { adminFetch, type ContactMessage } from "@/lib/api"
+import { formatDate } from "@/lib/admin-i18n"
+import { platformName } from "@/lib/lead-source"
 import { useLanguage } from "@/lib/i18n"
 import { PageHeader, StatCard, Panel, DashButton, Badge } from "@/components/dashboard/ui"
 
 export default function DashboardHomePage() {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const [stats, setStats] = useState<{
     content: number
     solutions: number
@@ -36,15 +38,29 @@ export default function DashboardHomePage() {
       .catch(() => setStats(null))
   }, [])
 
-  const [leadSources, setLeadSources] = useState<{ channel: string | null; count: number }[] | null>(null)
+  const [leadSources, setLeadSources] = useState<{ channel: string | null; count: number }[]>([])
+  const [leads, setLeads] = useState<ContactMessage[] | null>(null)
 
   useEffect(() => {
     adminFetch<{ channel: string | null; count: number }[]>("/api/admin/lead-sources")
       .then(setLeadSources)
-      .catch(() => setLeadSources(null))
+      .catch(() => setLeadSources([]))
+    adminFetch<ContactMessage[]>("/api/admin/contact-messages")
+      .then(setLeads)
+      .catch(() => setLeads(null))
   }, [])
 
-  const leadTotal = leadSources?.reduce((sum, row) => sum + row.count, 0) ?? 0
+  function platformLabel(channel: string | null | undefined) {
+    if (!channel) return t("admin.leadSource.untracked")
+    return channel === "direct" ? t("admin.leadSource.direct") : platformName(channel)
+  }
+
+  // Several addresses can belong to one platform (t.co and x.com are both X).
+  const platformTotals = new Map<string, number>()
+  for (const { channel, count } of leadSources) {
+    const label = platformLabel(channel)
+    platformTotals.set(label, (platformTotals.get(label) ?? 0) + count)
+  }
 
   const quickActions = [
     {
@@ -147,30 +163,76 @@ export default function DashboardHomePage() {
       </div>
 
       <Panel title={t("admin.leadSource.panelTitle")} description={t("admin.leadSource.panelDesc")}>
-        {leadTotal === 0 ? (
-          <p className="text-sm text-muted-foreground">{leadSources ? t("admin.leadSource.empty") : "—"}</p>
+        {!leads?.length ? (
+          <p className="text-sm text-muted-foreground">{leads ? t("admin.leadSource.empty") : "—"}</p>
         ) : (
-          <ul className="space-y-3">
-            {leadSources?.slice(0, 10).map((row) => (
-              <li key={row.channel ?? ""}>
-                <div className="flex items-center justify-between gap-4 text-sm">
-                  <span className="truncate font-semibold text-navy">
-                    {row.channel === null
-                      ? t("admin.leadSource.untracked")
-                      : row.channel === "direct"
-                        ? t("admin.leadSource.direct")
-                        : row.channel}
-                  </span>
-                  <span className="shrink-0 text-muted-foreground">
-                    {row.count} ({Math.round((row.count / leadTotal) * 100)}%)
-                  </span>
-                </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(row.count / leadTotal) * 100}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {[...platformTotals]
+                .sort((a, b) => b[1] - a[1])
+                .map(([label, count]) => (
+                  <Badge key={label}>
+                    {label}: {count}
+                  </Badge>
+                ))}
+            </div>
+            <div className="overflow-x-auto rounded-2xl border border-border">
+              <table className="min-w-full text-sm">
+                <thead className="bg-muted/50 text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.leadSource.platform")}</th>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.leadSource.cameFrom")}</th>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.common.name")}</th>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.common.phone")}</th>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.common.email")}</th>
+                    <th className="px-3 py-2 text-start font-semibold">{t("admin.common.date")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leads.slice(0, 10).map((lead) => (
+                    <tr key={lead.id} className="border-t border-border/70">
+                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-navy">
+                        {platformLabel(lead.tracking?.channel)}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        {lead.tracking ? (
+                          <>
+                            <bdi className="block">
+                              {lead.tracking.utmCampaign || lead.tracking.referrer || lead.tracking.landingPage || "—"}
+                            </bdi>
+                            {(lead.tracking.utmCampaign || lead.tracking.referrer) && lead.tracking.landingPage ? (
+                              <bdi className="block text-xs">{lead.tracking.landingPage}</bdi>
+                            ) : null}
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-navy">{lead.name}</td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        {lead.phone ? (
+                          <a href={`tel:${lead.phone.replace(/\s/g, "")}`} className="text-primary hover:underline">
+                            <bdi dir="ltr">{lead.phone}</bdi>
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        <a href={`mailto:${lead.email}`} className="text-primary hover:underline">
+                          <bdi>{lead.email}</bdi>
+                        </a>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{formatDate(lead.createdAt, lang)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <DashButton href="/dashboard/contact" variant="secondary">
+              {t("admin.leadSource.viewAll")}
+            </DashButton>
+          </div>
         )}
       </Panel>
 

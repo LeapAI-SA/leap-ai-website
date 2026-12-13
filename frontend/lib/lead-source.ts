@@ -15,6 +15,8 @@ const CLICK_IDS: [param: string, source: string, medium: string][] = [
   ["fbclid", "facebook", ""],
   ["ttclid", "tiktok", ""],
   ["ScCid", "snapchat", ""],
+  ["twclid", "x", ""],
+  ["li_fat_id", "linkedin", ""],
 ]
 
 /** Keeps the first visit's source, unless the visitor arrives again through a tagged link. */
@@ -45,4 +47,24 @@ export function getLeadSource(): LeadSource | undefined {
   } catch {
     return undefined
   }
+}
+
+const PLATFORMS: [pattern: RegExp, name: string][] = [
+  [/^x$|(^|\.)x\.com$|twitter|^t\.co$/, "X"],
+  [/facebook|^fb(\.|$)/, "Facebook"],
+  [/instagram|^ig$/, "Instagram"],
+  [/linkedin|^lnkd\.in$/, "LinkedIn"],
+  [/tiktok/, "TikTok"],
+  [/snapchat/, "Snapchat"],
+  [/youtube|^youtu\.be$/, "YouTube"],
+  [/whatsapp|^wa\.me$/, "WhatsApp"],
+  [/telegram|^t\.me$/, "Telegram"],
+  [/(^|\.)google(\.|$)/, "Google"],
+  [/(^|\.)bing(\.|$)/, "Bing"],
+  [/chatgpt/, "ChatGPT"],
+]
+
+/** "l.facebook.com" or "fb" → "Facebook". Unknown sources are shown as they are. */
+export function platformName(channel: string): string {
+  return PLATFORMS.find(([pattern]) => pattern.test(channel))?.[1] ?? channel
 }

@@ -6,6 +6,7 @@ import { Mail, Phone, Trash2, CheckCircle2, Circle, RefreshCw, Eye, X } from "lu
 import { formatDate, mapAdminError } from "@/lib/admin-i18n"
 import { adminFetch, type ContactMessage } from "@/lib/api"
 import { adminTf } from "@/lib/admin-tf"
+import { platformName } from "@/lib/lead-source"
 import { PageHeader, Panel, LoadingBlock, Alert, DashButton, FilterTabs } from "@/components/dashboard/ui"
 import { useLanguage } from "@/lib/i18n"
 
@@ -20,7 +21,7 @@ function sourceLabel(source: ContactMessage["source"], t: ReturnType<typeof useL
 
 function leadSourceLabel(item: ContactMessage, t: ReturnType<typeof useLanguage>["t"]) {
   if (!item.tracking) return "—"
-  return item.tracking.channel === "direct" ? t("admin.leadSource.direct") : item.tracking.channel
+  return item.tracking.channel === "direct" ? t("admin.leadSource.direct") : platformName(item.tracking.channel)
 }
 
 function resolveCampaignSlug(item: ContactMessage): string {

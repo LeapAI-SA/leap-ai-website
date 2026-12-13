@@ -12,14 +12,14 @@ This update adds lead source tracking and a super admin account, protects conten
 
 ### See where your leads come from
 
-**Dashboard home → Lead sources** shows how many leads came from each source, and the percentage.
+**Dashboard home → Lead sources** shows your 10 newest leads in a table: platform (X, Facebook, Google…), where they came from, name, phone, email and date. The totals above the table count all leads per platform.
 
 **Contact Us inbox** has a new **Lead source** column. Click **View** on a message to also see the marketing campaign, the referring website and the first page the person opened.
 
 | Source shown | Meaning |
 |--------------|---------|
-| `google`, `facebook`, … | The person clicked an ad or a tagged link |
-| `linkedin.com`, … | The person clicked a link on that website |
+| Facebook, X, Google, … | The person came from that platform, through an ad, a post or a tagged link |
+| A website address | The person clicked a link on that website |
 | Direct | The person typed the address, or the source is unknown |
 | Not tracked (— in the inbox) | No source was saved, for example leads from before this update |
 
@@ -39,11 +39,32 @@ https://leapai.ai/products?utm_source=linkedin&utm_medium=social&utm_campaign=ra
 | `utm_medium` | The type: `cpc`, `social`, `email` |
 | `utm_campaign` | Your campaign name |
 
-Always spell each source the same way, or it is counted as two sources. Clicks from Google, Facebook, TikTok and Snapchat ads are usually recognised even without tags.
+Always spell each source the same way, or it is counted as two sources. Clicks from Google, Facebook, X, LinkedIn, TikTok and Snapchat ads are usually recognised even without tags.
 
-### Only the super admin manages accounts
+### Super admin: one account manages all admins
 
-Only `a.osman@bab.com.sa` can add or delete admin accounts. Other admins can see the list but not change it. A deleted admin loses access immediately.
+The super admin is `a.osman@bab.com.sa`. Only this account can add or delete admin accounts. The server enforces this, not just the screen.
+
+| Action | Super admin | Other admins |
+|--------|-------------|--------------|
+| See the list of admins | Yes | Yes |
+| Add an admin | Yes | No |
+| Delete an admin | Yes | No |
+| Settings, content, inboxes, GEO | Yes | Yes |
+
+**To add an admin**
+
+1. Sign in as the super admin and open **Users**.
+2. Click **Add user**.
+3. Enter the email and a password of at least 8 characters, then click **Create user**.
+
+**To delete an admin:** open **Users** and click **Delete** next to the account. That person loses access immediately.
+
+**Good to know**
+
+- Other admins see a notice that only the super admin can make changes.
+- The super admin cannot delete their own account.
+- The list shows every account as "Admin", including the super admin.
 
 Full guide: [How to Manage Dashboard Users](./HOW-TO-USE-DASHBOARD-USERS.md)
 
